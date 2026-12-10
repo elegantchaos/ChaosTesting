@@ -9,10 +9,12 @@ import Testing
 
 /// Checks that the test bundle, its build folder and tools are found.
 struct TestBundleTests {
-  /// A tool that is not in the build folder is found in the system path.
-  @Test func toolsOutsideTheBuildFolderComeFromThePath() {
-    #expect(TestBundle.tool(named: "ls").path == "/bin/ls")
-  }
+  #if os(macOS)
+    /// A tool that is not in the build folder is found in the system path.
+    @Test func toolsOutsideTheBuildFolderComeFromThePath() {
+      #expect(TestBundle.tool(named: "ls").path == "/bin/ls")
+    }
+  #endif
 
   /// The bundle is found and named after the package or test target.
   @Test func bundleIsFound() throws {
@@ -24,11 +26,13 @@ struct TestBundleTests {
   /// The build folder is the configuration folder that holds the bundle.
   @Test func buildFolderIsTheConfigurationFolder() throws {
     let url = try #require(TestBundle.buildFolder)
-    // Newer toolchains capitalise the configuration folder.
+    // Newer toolchains capitalise the configuration folder, and Xcode adds the platform to it
+    // for devices and simulators, as in `Debug-iphonesimulator`.
+    let configuration = url.lastPathComponent.lowercased().split(separator: "-").first
     #if DEBUG
-      #expect(url.lastPathComponent.lowercased() == "debug")
+      #expect(configuration == "debug")
     #else
-      #expect(url.lastPathComponent.lowercased() == "release")
+      #expect(configuration == "release")
     #endif
   }
 }

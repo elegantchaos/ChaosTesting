@@ -7,13 +7,21 @@ import Foundation
 
 /// Locates the running test bundle, the build folder that holds it, and tools built beside it.
 ///
-/// The bundle is found from the process's arguments: the first one naming an `.xctest` bundle.
-/// When there is none, as when tests run some other way, `url` and `buildFolder` are `nil`.
+/// The bundle is the loaded `.xctest` bundle, found among the process's bundles, then from
+/// Xcode's `XCTestBundlePath` variable, then from the first argument naming one. The arguments
+/// matter for `swift test`, which loads the bundle without registering it; the bundles and the
+/// variable matter on iOS, where a separate runner loads it. When none names a bundle, as when
+/// tests run some other way, `url` and `buildFolder` are `nil`.
 public enum TestBundle {
   /// The test bundle, without its `.xctest` extension, or `nil` if it cannot be found.
   public static let url: URL? = {
-    for argument in ProcessInfo.processInfo.arguments where argument.contains(".xctest") {
-      if let path = argument.split(separator: ".xctest").first {
+    if let bundle = Bundle.allBundles.first(where: { $0.bundleURL.pathExtension == "xctest" }) {
+      return bundle.bundleURL.deletingPathExtension()
+    }
+    let environment = ProcessInfo.processInfo.environment["XCTestBundlePath"]
+    for candidate in [environment].compactMap(\.self) + ProcessInfo.processInfo.arguments
+    where candidate.contains(".xctest") {
+      if let path = candidate.split(separator: ".xctest").first {
         return URL(fileURLWithPath: String(path))
       }
     }
