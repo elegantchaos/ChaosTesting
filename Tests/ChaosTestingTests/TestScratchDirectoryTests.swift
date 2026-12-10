@@ -54,15 +54,40 @@ struct TestScratchDirectoryTests {
     #expect(FileManager.default.fileExists(atPath: unrelated.path))
   }
 
-  /// A temporary folder is made inside the process's folder and removed afterwards.
+  /// A folder for some work is made inside the process's folder and removed afterwards.
   @Test
-  func temporaryFoldersAreMadeInTheProcessFolder() async throws {
-    let folder = try await Test.current?.inTempFolder { url in
+  func workFoldersAreMadeInTheProcessFolderAndRemoved() async throws {
+    let folder = try await TestScratchDirectory.withDirectory { url in
       #expect(url.deletingLastPathComponent() == TestScratchDirectory.root)
+      #expect(FileManager.default.fileExists(atPath: url.path))
       return url
+    }
+
+    #expect(FileManager.default.fileExists(atPath: folder.path) == false)
+  }
+
+  /// A folder for some work is removed when the work throws.
+  @Test
+  func workFoldersAreRemovedWhenTheWorkThrows() async throws {
+    var folder: URL?
+
+    await #expect(throws: CancellationError.self) {
+      try await TestScratchDirectory.withDirectory { url in
+        folder = url
+        throw CancellationError()
+      }
     }
 
     let removed = try #require(folder)
     #expect(FileManager.default.fileExists(atPath: removed.path) == false)
+  }
+
+  /// Each piece of work gets its own folder.
+  @Test
+  func eachPieceOfWorkGetsItsOwnFolder() async throws {
+    let first = try await TestScratchDirectory.withDirectory { $0 }
+    let second = try await TestScratchDirectory.withDirectory { $0 }
+
+    #expect(first != second)
   }
 }

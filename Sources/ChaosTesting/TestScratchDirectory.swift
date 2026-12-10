@@ -14,10 +14,11 @@ import Foundation
 /// is left alone. When the test bundle cannot be found, the process name is used instead.
 ///
 /// Call `makeDirectory()` for each folder a test needs; the test does not need to remove it.
+/// Call `withDirectory(_:)` instead for a folder that is removed as soon as the work is done.
 public enum TestScratchDirectory {
   /// The current process's folder, created, and registered for removal, on first use.
   static let root: URL = {
-    let name = testBundleURL?.lastPathComponent ?? ProcessInfo.processInfo.processName
+    let name = TestBundle.url?.lastPathComponent ?? ProcessInfo.processInfo.processName
     let parent = URL.temporaryDirectory.appending(path: name, directoryHint: .isDirectory)
     removeAbandonedFolders(in: parent)
     let root = parent.appending(path: "\(getpid())", directoryHint: .isDirectory)
@@ -33,6 +34,17 @@ public enum TestScratchDirectory {
     let directory = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     return directory
+  }
+
+  /// Creates a new, empty folder, runs `body` with it, and removes it when `body` returns or
+  /// throws.
+  public static func withDirectory<T>(
+    isolation: isolated (any Actor)? = #isolation,
+    _ body: (URL) async throws -> T
+  ) async throws -> T {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    return try await body(directory)
   }
 
   /// Removes the folders in `parent` that are named after processes no longer running.

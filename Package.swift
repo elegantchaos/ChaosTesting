@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
   name: "ChaosTesting",
   platforms: [
-    .macOS(.v14), .iOS(.v17), .tvOS(.v17), .watchOS(.v10),
+    .macOS(.v15), .iOS(.v18), .tvOS(.v18), .watchOS(.v11),
   ],
   products: [
     .library(
